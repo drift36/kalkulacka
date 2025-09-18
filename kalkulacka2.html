@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>Kalkulačka – lano a kovadlina</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 700px; margin: auto; }
+    label { display: block; margin-top: 10px; }
+    input { width: 120px; padding: 5px; margin-left: 10px; }
+    button { margin-top: 15px; padding: 8px 12px; }
+    .output { margin-top: 20px; padding: 10px; background: #f2f2f2; border-radius: 5px; }
+    canvas { margin-top: 20px; border: 1px solid #ccc; display: block; background: #fafafa; }
+  </style>
+</head>
+<body>
+  <h2>Interaktivní kalkulačka – lano s kovadlinou</h2>
+  <p>Zadej parametry a kalkulačka spočítá napětí, prodloužení a ukáže, jak se lano s kovadlinou natáhne.</p>
+
+  <label>Hmotnost (kg): <input type="number" id="hmotnost" value="80"></label>
+  <label>Délka lana (m): <input type="number" id="delka" value="30"></label>
+  <label>Průměr lana (mm): <input type="number" id="prumer" value="10"></label>
+  <label>Modul pružnosti (GPa): <input type="number" id="modul" value="1"></label>
+
+  <button onclick="vypocitej()">Spočítat</button>
+
+  <div class="output" id="vystup"></div>
+
+  <canvas id="lanoCanvas" width="250" height="500"></canvas>
+
+  <script>
+    function vypocitej() {
+      // vstupy
+      let m = parseFloat(document.getElementById("hmotnost").value);
+      let l0 = parseFloat(document.getElementById("delka").value);
+      let d = parseFloat(document.getElementById("prumer").value) / 1000; // mm -> m
+      let E = parseFloat(document.getElementById("modul").value) * 1e9; // GPa -> Pa
+
+      // výpočty
+      let F = m * 9.81; // tíhová síla
+      let S = Math.PI * Math.pow(d/2, 2); // průřez lana
+      let sigma = F / S; // napětí
+      let deltaL = (F * l0) / (E * S); // prodloužení
+      let eps = deltaL / l0; // relativní prodloužení
+
+      // výstup textem
+      document.getElementById("vystup").innerHTML =
+        "<b>Síla:</b> " + F.toFixed(1) + " N<br>" +
+        "<b>Napětí:</b> " + (sigma/1e6).toFixed(2) + " MPa<br>" +
+        "<b>Prodloužení lana:</b> " + deltaL.toFixed(3) + " m<br>" +
+        "<b>Relativní prodloužení:</b> " + (eps*100).toFixed(2) + " %";
+
+      // vykreslení lana s kovadlinou
+      vykresliLano(deltaL);
+    }
+
+    function vykresliLano(deltaL) {
+      let canvas = document.getElementById("lanoCanvas");
+      let ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let startX = canvas.width / 2;
+      let startY = 20;
+      let baseLength = 200;   // základní délka lana v pixelech
+      let scale = 200;        // měřítko (m → pixely)
+      let stretched = baseLength + deltaL * scale;
+
+      // lano
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(startX, startY + stretched);
+      ctx.strokeStyle = "blue";
+      ctx.lineWidth = 6;
+      ctx.stroke();
+
+      // kovadlina (šedý blok)
+      let anvilWidth = 100;
+      let anvilHeight = 50;
+      ctx.fillStyle = "gray";
+      ctx.fillRect(startX - anvilWidth/2, startY + stretched, anvilWidth, anvilHeight);
+
+      // text
+      ctx.fillStyle = "black";
+      ctx.font = "14px Arial";
+      ctx.fillText("Lano s kovadlinou", 20, 15);
+    }
+  </script>
+</body>
+</html>
